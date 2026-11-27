@@ -12,7 +12,11 @@ const connectDB = (URI) => {
   // single MongoDB connection attempt.
   if (!connectionPromise) {
     connectionPromise = mongoose
-      .connect(URI)
+      .connect(URI, {
+        // Give up before Netlify's 10s function limit so the request can
+        // still return a clean 503 instead of being killed with a 502.
+        serverSelectionTimeoutMS: 5000,
+      })
       .then(() => mongoose.connection)
       .catch((error) => {
         connectionPromise = undefined;

@@ -24,6 +24,20 @@ app.use(
   })
 );
 
+// Connect inside Express (after cors) so a DB failure returns a JSON 503 with
+// CORS headers, instead of crashing the function into a Netlify 502.
+app.use(async (req, res, next) => {
+  try {
+    await connectDB(process.env.MONGODB_URI);
+  } catch (error) {
+    console.error('MongoDB connection failed', error?.message || error);
+    return res
+      .status(503)
+      .json({ msg: 'Database unavailable, please try again' });
+  }
+  next();
+});
+
 // routers
 const { authRouter } = require('../routes/authRouter');
 const { notFound } = require('../middlewares/notFound');
@@ -166,7 +180,4 @@ app.use(notFound);
 
 const appStarter = serverless(app);
 
-module.exports.handler = async (event, context) => {
-  await connectDB(process.env.MONGODB_URI);
-  return appStarter(event, context);
-};
+module.exports.handler = async (event, context) => appStarter(event, context);
