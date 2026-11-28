@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const {
   createJwtToken,
   attachCookieToResponse,
+  clearAuthCookie,
   sendEmailVerificationLink,
 } = require('../utils/index.js');
 const crypto = require('crypto');
@@ -228,11 +229,8 @@ const updatePassword = async (req, res) => {
 };
 
 const logout = async (req, res) => {
-  // we have to remove token by setting it negative expiry time
-  res.cookie('token', 'logout', {
-    expires: new Date(new Date().getTime()),
-  });
-  res.json({ message: 'logout route' });
+  clearAuthCookie(res);
+  res.json({ message: 'logged out' });
 };
 
 module.exports = {

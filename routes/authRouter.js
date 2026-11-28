@@ -20,6 +20,8 @@ authRouter.post('/verify', verify);
 authRouter.get('/google/login', generateGoogleAuthLink);
 authRouter.get('/github/login', generateGithubAuthLink);
 authRouter.post('/register', register);
+// POST is what the app uses (never cached); GET kept for old clients.
+authRouter.post('/logout', logout);
 authRouter.get('/logout', logout);
 
 module.exports = { authRouter };

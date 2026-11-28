@@ -11,6 +11,14 @@ const cors = require('cors');
 // const bodyParser = require('body-parser');
 // app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.json()); // middleware for handling json body, express have their own body parser.
+// API responses depend on the login cookie, so browsers and CDNs must never
+// cache or revalidate them (a 304 can arrive without its Set-Cookie, which
+// broke logout). ETags are what trigger those revalidations.
+app.set('etag', false);
+app.use(['/api', '/logout'], (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use(morgan('dev')); // for debuging each and every route only in development mode
 app.use(cookieParser());
 // app.use(cookieParser(process.env.JWT_SECRET_KEY));
@@ -61,6 +69,7 @@ const {
   getGoogleAuthTokens,
   attachCookieToResponse,
   getGitHubAuthTokens,
+  clearAuthCookie,
 } = require('../utils');
 const { cardsRouter } = require('../routes/cardsRouter');
 const { ccRouter } = require('../routes/ccRouter');
@@ -118,9 +127,7 @@ tempRouter.get('/health', (req, res) => {
 });
 
 tempRouter.get('/logout', (req, res) => {
-  res.cookie('token', null, {
-    expires: new Date(new Date().getTime() - 1000),
-  });
+  clearAuthCookie(res);
   return res.redirect(`${process.env.CLIENT_URL}/login`);
 });
 

@@ -27,6 +27,22 @@ const createJwtToken = ({ user }) => {
   return { token, jwtPayload };
 };
 
+// The login cookie's attributes. Clearing it must use the same ones.
+const authCookieOptions = () => ({
+  httpOnly: true,
+  sameSite: 'strict',
+  secure: process.env.NODE_ENV === 'production',
+  path: '/',
+});
+
+// Remove the login cookie (expires in 1970, so the browser's clock can't
+// keep it alive) and make sure this response is never cached: a cached or
+// revalidated (304) logout response may arrive without its Set-Cookie.
+const clearAuthCookie = (res) => {
+  res.set('Cache-Control', 'no-store');
+  res.clearCookie('token', authCookieOptions());
+};
+
 const attachCookieToResponse = ({ token, res }) => {
   // max size of a cookie is 4KB, so be carefull while creating jwt token, don't pass huge
   res.cookie('token', token, {
@@ -269,6 +285,7 @@ module.exports = {
   verifyToken,
   createJwtToken,
   attachCookieToResponse,
+  clearAuthCookie,
   checkPermission,
   getGoogleAuthTokens,
   getGitHubAuthTokens,
