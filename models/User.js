@@ -47,15 +47,12 @@ const UserSchema = new Schema({
 
 // pre save hook
 UserSchema.pre('save', async function () {
-  console.log(this.modifiedPaths());
-  // console.log(this.isModified('password'));
-  if (!this.isModified('password') || this.isSocialMedia) return;
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
 });
 
 UserSchema.methods.comparePassword = async function (incomingPwd) {
-  console.log(this);
   const isMatch = await bcrypt.compare(incomingPwd, this.password);
   return isMatch;
 };
