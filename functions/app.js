@@ -15,7 +15,7 @@ app.use(express.json()); // middleware for handling json body, express have thei
 // cache or revalidate them (a 304 can arrive without its Set-Cookie, which
 // broke logout). ETags are what trigger those revalidations.
 app.set('etag', false);
-app.use(['/api', '/logout'], (req, res, next) => {
+app.use('/api', (req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
@@ -36,7 +36,6 @@ app.use(
 // which can take seconds on a cold start (e.g. logout felt slow).
 const ROUTES_WITHOUT_DB = new Set([
   '/health',
-  '/logout',
   '/api/v1/auth/logout',
   '/api/v1/auth/user', // only reads the login cookie (JWT)
   '/api/v1/auth/google/login',
@@ -69,7 +68,6 @@ const {
   getGoogleAuthTokens,
   attachCookieToResponse,
   getGitHubAuthTokens,
-  clearAuthCookie,
 } = require('../utils');
 const { cardsRouter } = require('../routes/cardsRouter');
 const { ccRouter } = require('../routes/ccRouter');
@@ -124,11 +122,6 @@ function getFileSystemStructure(dirPath) {
 tempRouter.get('/health', (req, res) => {
   // const fileSystemPath = getFileSystemStructure(process.cwd());
   res.status(200).json({ msg: 'Health Okay' });
-});
-
-tempRouter.get('/logout', (req, res) => {
-  clearAuthCookie(res);
-  return res.redirect(`${process.env.CLIENT_URL}/login`);
 });
 
 tempRouter.get('/cookie-check', (req, res) => {
