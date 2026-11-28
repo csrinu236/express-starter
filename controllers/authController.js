@@ -17,9 +17,10 @@ const generateGoogleAuthLink = async (req, res) => {
   const options = {
     redirect_uri: `${process.env.GOOGLE_REDIRECT_URI}`,
     client_id: process.env.GOOGLE_CLIENT_ID,
-    access_type: 'offline',
     response_type: 'code',
-    prompt: 'consent',
+    // No prompt: 'consent' / access_type: 'offline'. Those forced Google's
+    // permission screen on every login to issue a refresh token this app never
+    // uses. Now Google skips straight back once the user has approved once.
 
     scope: [
       'openid',
