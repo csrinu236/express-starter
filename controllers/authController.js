@@ -167,6 +167,66 @@ const verify = async (req, res) => {
   });
 };
 
+// Set a password (Google-only accounts have none) or change an existing one.
+// Afterwards the user can log in with email + password as well as Google.
+const updatePassword = async (req, res) => {
+  const { currentPassword, newPassword } = req.body || {};
+
+  if (
+    typeof newPassword !== 'string' ||
+    newPassword.length < 8 ||
+    newPassword.length > 128
+  ) {
+    throw new CustomError(
+      'New password must be 8 to 128 characters long.',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  const user = await User.findById(req.user.userId);
+  if (!user) {
+    throw new CustomError('User not found', StatusCodes.NOT_FOUND);
+  }
+
+  const hadPassword = Boolean(user.password);
+  if (hadPassword) {
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      throw new CustomError(
+        'Enter your current password.',
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    // 400, not 401: a wrong password here must not look like "logged out".
+    if (!(await user.comparePassword(currentPassword))) {
+      throw new CustomError(
+        'Current password is incorrect.',
+        StatusCodes.BAD_REQUEST
+      );
+    }
+    if (await user.comparePassword(newPassword)) {
+      throw new CustomError(
+        'New password must be different from the current one.',
+        StatusCodes.BAD_REQUEST
+      );
+    }
+  }
+
+  user.password = newPassword; // hashed by the pre-save hook
+  // Validate only the password, so an old record (e.g. a short Google name)
+  // can't block the change.
+  await user.save({ validateModifiedOnly: true });
+
+  // Re-issue the login cookie so the session knows a password now exists.
+  const { token, jwtPayload } = createJwtToken({ user });
+  attachCookieToResponse({ token, res });
+  res.status(StatusCodes.OK).json({
+    msg: hadPassword
+      ? 'Password changed.'
+      : 'Password set. You can now also log in with your email and password.',
+    user: jwtPayload,
+  });
+};
+
 const logout = async (req, res) => {
   // we have to remove token by setting it negative expiry time
   res.cookie('token', 'logout', {
@@ -183,4 +243,5 @@ module.exports = {
   generateGoogleAuthLink,
   generateGithubAuthLink,
   user,
+  updatePassword,
 };

@@ -19,7 +19,7 @@ const createJwtToken = ({ user }) => {
     name: user?.name, // to say Hi username on home page
     userId: user?._id, // must needed to access user specific cartItems and Reviews
     picture: user?.picture,
-    // since we have role based authentications, we need this
+    hasPassword: Boolean(user?.password), // Google-only accounts have none
   };
   const token = jwt.sign(jwtPayload, process.env.JWT_SECRET_KEY, {
     expiresIn: process.env.JWT_EXPIRES_IN,
