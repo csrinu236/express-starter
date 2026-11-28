@@ -24,9 +24,21 @@ app.use(
   })
 );
 
+// Routes that never touch the database: don't make them wait for MongoDB,
+// which can take seconds on a cold start (e.g. logout felt slow).
+const ROUTES_WITHOUT_DB = new Set([
+  '/health',
+  '/logout',
+  '/api/v1/auth/logout',
+  '/api/v1/auth/user', // only reads the login cookie (JWT)
+  '/api/v1/auth/google/login',
+  '/api/v1/auth/github/login',
+]);
+
 // Connect inside Express (after cors) so a DB failure returns a JSON 503 with
 // CORS headers, instead of crashing the function into a Netlify 502.
 app.use(async (req, res, next) => {
+  if (ROUTES_WITHOUT_DB.has(req.path)) return next();
   try {
     await connectDB(process.env.MONGODB_URI);
   } catch (error) {
