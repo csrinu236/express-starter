@@ -9,7 +9,7 @@ const IMAGES_CACHE = `images-${VERSION}`;
 const KNOWN_CACHES = [PAGES_CACHE, STATIC_CACHE, IMAGES_CACHE];
 
 // Only these app routes are served from cache. Every other navigation on this
-// origin (/logout, /auth/..., /api/...) always goes to the network.
+// origin (/auth/..., /api/...) always goes to the network.
 const APP_ROUTES = ["/", "/cc", "/saved", "/login", "/verify"];
 const MAX_IMAGES = 60;
 const NAVIGATION_TIMEOUT_MS = 4000;
