@@ -45,6 +45,15 @@ function decrypt(encryptedText) {
   return decrypted;
 }
 
+// Card colours the app can draw (see the frontend's utils/bankColors.js).
+const CARD_COLORS = ['bank', 'black', 'silver', 'gold', 'platinum', 'rose', 'blue', 'wine', 'green', 'orange', 'purple', 'teal'];
+
+// Returns the colour to store ('' = bank colours), or null if it isn't a known colour.
+function normalizeCardColor(value) {
+  if (value === undefined || value === null || value === '' || value === 'bank') return '';
+  return typeof value === 'string' && CARD_COLORS.includes(value) ? value : null;
+}
+
 function validateCardNumber(cardNumber, variant, cvv) {
   if (!/^\d+$/.test(cardNumber)) {
     return { valid: false, reason: 'Card number must contain only digits' };
@@ -89,4 +98,5 @@ module.exports = {
   encrypt,
   decrypt,
   validateCardNumber,
+  normalizeCardColor,
 };

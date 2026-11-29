@@ -36,6 +36,9 @@ const CCSchema = new mongoose.Schema({
   lastFourDigits: { type: Number, required: true },
   // Optional: without an image the app shows the bank's colours.
   cardImageUrl: { type: String, default: '' },
+  // Colour shown when there's no image: '' (or 'bank') = the bank's colours,
+  // otherwise one of the presets in CARD_COLORS (utils/ccUtils.js).
+  cardColor: { type: String, default: '' },
   billGenDate: {
     type: Number,
     required: true,

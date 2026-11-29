@@ -1,7 +1,7 @@
 const CustomError = require('../customError.js');
 const { StatusCodes } = require('http-status-codes');
 const CCCollection = require('../models/CC.js');
-const { encrypt, decrypt, validateCardNumber } = require('../utils/ccUtils.js');
+const { encrypt, decrypt, validateCardNumber, normalizeCardColor } = require('../utils/ccUtils.js');
 
 const sendCardInputError = (res, code, message, fieldErrors, status = StatusCodes.BAD_REQUEST) =>
   res.status(status).json({ code, message, fieldErrors });
@@ -37,6 +37,7 @@ const addCard = async (req, res) => {
     expiryMonth,
     expiryYear,
     cardImageUrl,
+    cardColor,
     bankName,
     cardVariant,
     limit,
@@ -70,6 +71,9 @@ const addCard = async (req, res) => {
   }
   if (typeof cardImageUrl === 'string' && cardImageUrl.trim().length > 2048) {
     fieldErrors.cardImageUrl = 'Image URL is too long.';
+  }
+  if (normalizeCardColor(cardColor) === null) {
+    fieldErrors.cardColor = 'Choose one of the card colours.';
   }
 
   const allowedBanks = CCCollection.schema.path('bankName').enumValues;
@@ -187,6 +191,7 @@ const addCard = async (req, res) => {
       encryptedNumber,
       cardholderName: cardholderName.trim(),
       cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
+      cardColor: normalizeCardColor(cardColor),
       bankName,
       cardVariant,
       limit: cardLimit,
@@ -266,6 +271,7 @@ const addCardsBulk = async (req, res) => {
       expiryMonth,
       expiryYear,
       cardImageUrl,
+      cardColor,
       bankName,
       cardVariant,
       limit,
@@ -296,6 +302,14 @@ const addCardsBulk = async (req, res) => {
       });
     }
 
+    if (normalizeCardColor(cardColor) === null) {
+      return res.status(StatusCodes.BAD_REQUEST).json({
+        message: 'Invalid card in bulk upload',
+        cardIndex: index,
+        reason: 'Unknown card colour',
+      });
+    }
+
     const lastFourDigits = Number(cardNumber.slice(-4));
     if (seenLastFourDigits.has(lastFourDigits)) {
       return res.status(StatusCodes.CONFLICT).json({
@@ -313,6 +327,7 @@ const addCardsBulk = async (req, res) => {
       encryptedNumber,
       cardholderName: typeof cardholderName === 'string' ? cardholderName.trim() : '',
       cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
+      cardColor: normalizeCardColor(cardColor),
       bankName,
       cardVariant,
       limit,
@@ -388,6 +403,7 @@ const updateCard = async (req, res) => {
     expiryMonth,
     expiryYear,
     cardImageUrl,
+    cardColor,
     bankName,
     cardVariant,
     limit,
@@ -412,6 +428,9 @@ const updateCard = async (req, res) => {
   const { valid, reason } = validateCardNumber(cardNumber, cardVariant, cvv);
   if (!valid) {
     return res.status(StatusCodes.BAD_REQUEST).json({ reason });
+  }
+  if (normalizeCardColor(cardColor) === null) {
+    return res.status(StatusCodes.BAD_REQUEST).json({ reason: 'Choose one of the card colours.' });
   }
 
   const card = await CCCollection.findOne({ _id: cardId, userId });
@@ -439,6 +458,7 @@ const updateCard = async (req, res) => {
     `${cardNumber}-${expiryMonth}-${expiryYear}-${cvv}`
   );
   card.cardImageUrl = typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '';
+  card.cardColor = normalizeCardColor(cardColor);
   card.bankName = bankName;
   card.cardVariant = cardVariant;
   card.limit = limit;
