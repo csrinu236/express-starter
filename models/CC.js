@@ -34,7 +34,8 @@ const CCSchema = new mongoose.Schema({
   encryptedNumber: { type: String, required: true },
   annualCharges: { type: Number, required: true },
   lastFourDigits: { type: Number, required: true },
-  cardImageUrl: { type: String, required: true },
+  // Optional: without an image the app shows the bank's colours.
+  cardImageUrl: { type: String, default: '' },
   billGenDate: {
     type: Number,
     required: true,

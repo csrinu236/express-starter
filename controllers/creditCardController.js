@@ -54,7 +54,6 @@ const addCard = async (req, res) => {
     cardVariant,
     cardNumber,
     cvv,
-    cardImageUrl,
   };
 
   for (const [field, value] of Object.entries(requiredText)) {
@@ -187,7 +186,7 @@ const addCard = async (req, res) => {
       userId,
       encryptedNumber,
       cardholderName: cardholderName.trim(),
-      cardImageUrl: cardImageUrl.trim(),
+      cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
       bankName,
       cardVariant,
       limit: cardLimit,
@@ -313,7 +312,7 @@ const addCardsBulk = async (req, res) => {
       userId,
       encryptedNumber,
       cardholderName: typeof cardholderName === 'string' ? cardholderName.trim() : '',
-      cardImageUrl,
+      cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
       bankName,
       cardVariant,
       limit,
@@ -439,7 +438,7 @@ const updateCard = async (req, res) => {
   card.encryptedNumber = encrypt(
     `${cardNumber}-${expiryMonth}-${expiryYear}-${cvv}`
   );
-  card.cardImageUrl = cardImageUrl;
+  card.cardImageUrl = typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '';
   card.bankName = bankName;
   card.cardVariant = cardVariant;
   card.limit = limit;
