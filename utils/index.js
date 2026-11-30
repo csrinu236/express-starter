@@ -270,6 +270,24 @@ const getGitHubAuthTokens = async ({ code }) => {
   }
 };
 
+// Public site address used in emailed links.
+const SITE_URL = process.env.CLIENT_URL || 'https://no-cost-emi-api.netlify.app';
+
+const sendPasswordResetLink = async ({ email, token }) => {
+  const link = `${SITE_URL}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
+  return transporter.sendMail({
+    from: { name: 'No Cost EMI', address: 'csrinu236@gmail.com' },
+    to: email,
+    subject: 'Reset your password',
+    html: getHtml({
+      link,
+      heading: 'Reset your No Cost EMI password by clicking the button below:',
+      buttonText: 'Reset password',
+      note: "This link works once and expires in 30 minutes. If you didn't ask for it, ignore this email.",
+    }),
+  });
+};
+
 const sendEmailVerificationLink = async ({ email, id }) => {
   const link = `https://no-cost-emi-api.netlify.app/verify?email_token=${id}&email=${email}`;
   let mailOptions = {
@@ -295,6 +313,7 @@ module.exports = {
   getGoogleAuthTokens,
   getGitHubAuthTokens,
   sendEmailVerificationLink,
+  sendPasswordResetLink,
 };
 
 // Various Scopes:-

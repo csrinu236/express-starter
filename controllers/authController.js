@@ -7,6 +7,7 @@ const {
   attachCookieToResponse,
   clearAuthCookie,
   sendEmailVerificationLink,
+  sendPasswordResetLink,
 } = require('../utils/index.js');
 const crypto = require('crypto');
 const getHtml = require('../utils/getHtml.js');
@@ -234,6 +235,62 @@ const updatePassword = async (req, res) => {
   });
 };
 
+const RESET_TOKEN_MINUTES = 30;
+const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+
+// Forgot password: email a one-time link. The reply is the same whether or
+// not the email has an account, so it can't be used to find accounts.
+const forgotPassword = async (req, res) => {
+  const email = String(req.body?.email || '').trim();
+  if (!email) {
+    throw new CustomError('Enter your email address.', StatusCodes.BAD_REQUEST);
+  }
+
+  const user = await User.findOne({ email });
+  if (user && !user.isDeleted) {
+    const token = crypto.randomBytes(32).toString('hex');
+    user.passwordResetTokenHash = hashToken(token); // only the hash is stored
+    user.passwordResetExpires = new Date(Date.now() + RESET_TOKEN_MINUTES * 60 * 1000);
+    await user.save({ validateModifiedOnly: true });
+    try {
+      await sendPasswordResetLink({ email: user.email, token });
+    } catch (error) {
+      console.error('Password reset email failed', error?.message || error);
+    }
+  }
+
+  res.status(StatusCodes.OK).json({
+    msg: 'If an account exists for this email, a password reset link has been sent. It expires in 30 minutes.',
+  });
+};
+
+// Reset password with the emailed token (works once, expires).
+const resetPassword = async (req, res) => {
+  const { email, token, newPassword } = req.body || {};
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 128) {
+    throw new CustomError('New password must be 8 to 128 characters long.', StatusCodes.BAD_REQUEST);
+  }
+
+  const invalid = () =>
+    new CustomError('This reset link is invalid or has expired. Request a new one.', StatusCodes.BAD_REQUEST);
+  if (typeof email !== 'string' || typeof token !== 'string' || !token) throw invalid();
+
+  const user = await User.findOne({ email: email.trim() });
+  if (!user || user.isDeleted || !user.passwordResetTokenHash || !user.passwordResetExpires) throw invalid();
+  if (user.passwordResetExpires.getTime() < Date.now()) throw invalid();
+  const expected = Buffer.from(user.passwordResetTokenHash, 'hex');
+  const given = Buffer.from(hashToken(token), 'hex');
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) throw invalid();
+
+  user.password = newPassword; // hashed by the pre-save hook
+  user.passwordResetTokenHash = undefined; // one use only
+  user.passwordResetExpires = undefined;
+  user.emailVerified = true; // they proved they own the email
+  await user.save({ validateModifiedOnly: true });
+
+  res.status(StatusCodes.OK).json({ msg: 'Password reset. You can now log in with your new password.' });
+};
+
 // Delete account (soft): flag it as deleted, keep the data, log out.
 const deleteAccount = async (req, res) => {
   const { password, confirm } = req.body || {};
@@ -256,6 +313,8 @@ const deleteAccount = async (req, res) => {
 
   user.isDeleted = true;
   user.deletedAt = new Date();
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpires = undefined;
   await user.save({ validateModifiedOnly: true });
 
   clearAuthCookie(res);
@@ -276,5 +335,7 @@ module.exports = {
   generateGithubAuthLink,
   user,
   updatePassword,
+  forgotPassword,
+  resetPassword,
   deleteAccount,
 };

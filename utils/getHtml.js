@@ -1,4 +1,10 @@
-module.exports = ({ link }) => {
+// Email with one heading and one button. Defaults are the verification email.
+module.exports = ({
+  link,
+  heading = 'Please verify your email by clicking the button below:',
+  buttonText = 'Verify Email',
+  note = '',
+}) => {
   return `<html>
   <body
     style="
@@ -31,7 +37,7 @@ module.exports = ({ link }) => {
           padding-bottom: 12px;
         "
       >
-        Please verify your email by clicking the button below:
+        ${heading}
       </h1>
       <a
         href="${link}"
@@ -46,8 +52,9 @@ module.exports = ({ link }) => {
           font-size: 16px;
           text-align: center;
         "
-        >Verify Email</a
+        >${buttonText}</a
       >
+      ${note ? `<p style="color: #666; font-size: 13px; margin-top: 20px;">${note}</p>` : ''}
     </div>
   </body>
 </html>`;

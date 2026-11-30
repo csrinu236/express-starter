@@ -54,6 +54,14 @@ const UserSchema = new Schema({
     type: Date,
   },
 
+  // Forgot password: SHA-256 of the emailed token (never the token itself)
+  // and when it stops working.
+  passwordResetTokenHash: {
+    type: String,
+  },
+  passwordResetExpires: {
+    type: Date,
+  },
 });
 
 // pre save hook

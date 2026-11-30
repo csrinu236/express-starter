@@ -8,6 +8,8 @@ const {
   user,
   verify,
   updatePassword,
+  forgotPassword,
+  resetPassword,
   deleteAccount,
 } = require('../controllers/authController');
 const { authorizeUser, authorizeActiveUser } = require('../middlewares/authMiddleware');
@@ -18,6 +20,8 @@ authRouter.get('/user', authorizeUser, user);
 authRouter.post('/login', limits.loginByIp, limits.loginByEmail, login);
 authRouter.patch('/password', authorizeActiveUser, limits.passwordChange, updatePassword);
 authRouter.post('/verify', limits.verify, verify);
+authRouter.post('/forgot-password', limits.forgotByIp, limits.forgotByEmail, forgotPassword);
+authRouter.post('/reset-password', limits.reset, resetPassword);
 authRouter.delete('/account', authorizeActiveUser, limits.deleteAccount, deleteAccount);
 // Entry 1
 authRouter.get('/google/login', generateGoogleAuthLink);
