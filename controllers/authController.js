@@ -78,6 +78,9 @@ const login = async (req, res) => {
       StatusCodes.NOT_FOUND
     );
   }
+  if (user.isDeleted) {
+    throw new CustomError('This account has been deleted.', StatusCodes.FORBIDDEN);
+  }
 
   if (!user?.emailVerified) {
     const id = crypto.randomBytes(24).toString('hex');
@@ -132,6 +135,9 @@ const user = async (req, res) => {
 const register = async (req, res) => {
   const { email, name, password } = req.body;
   const emailAlreadyExists = await User.findOne({ email });
+  if (emailAlreadyExists?.isDeleted) {
+    throw new CustomError('This email belongs to a deleted account.', 400);
+  }
   if (emailAlreadyExists) {
     throw new CustomError('User with this Email already exists', 400);
   }
@@ -228,6 +234,34 @@ const updatePassword = async (req, res) => {
   });
 };
 
+// Delete account (soft): flag it as deleted, keep the data, log out.
+const deleteAccount = async (req, res) => {
+  const { password, confirm } = req.body || {};
+  const user = await User.findById(req.user.userId);
+  if (!user || user.isDeleted) {
+    throw new CustomError('Account not found.', StatusCodes.NOT_FOUND);
+  }
+
+  if (user.password) {
+    if (typeof password !== 'string' || !password) {
+      throw new CustomError('Enter your password to delete your account.', StatusCodes.BAD_REQUEST);
+    }
+    if (!(await user.comparePassword(password))) {
+      throw new CustomError('Password is incorrect.', StatusCodes.BAD_REQUEST);
+    }
+  } else if (confirm !== 'DELETE') {
+    // Google-only accounts have no password: type DELETE to confirm.
+    throw new CustomError('Type DELETE to confirm.', StatusCodes.BAD_REQUEST);
+  }
+
+  user.isDeleted = true;
+  user.deletedAt = new Date();
+  await user.save({ validateModifiedOnly: true });
+
+  clearAuthCookie(res);
+  res.status(StatusCodes.OK).json({ msg: 'Your account has been deleted.' });
+};
+
 const logout = async (req, res) => {
   clearAuthCookie(res);
   res.json({ message: 'logged out' });
@@ -242,4 +276,5 @@ module.exports = {
   generateGithubAuthLink,
   user,
   updatePassword,
+  deleteAccount,
 };

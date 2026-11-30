@@ -8,15 +8,17 @@ const {
   user,
   verify,
   updatePassword,
+  deleteAccount,
 } = require('../controllers/authController');
-const { authorizeUser } = require('../middlewares/authMiddleware');
+const { authorizeUser, authorizeActiveUser } = require('../middlewares/authMiddleware');
 const { limits } = require('../middlewares/rateLimit');
 const authRouter = express.Router();
 
 authRouter.get('/user', authorizeUser, user);
 authRouter.post('/login', limits.loginByIp, limits.loginByEmail, login);
-authRouter.patch('/password', authorizeUser, limits.passwordChange, updatePassword);
+authRouter.patch('/password', authorizeActiveUser, limits.passwordChange, updatePassword);
 authRouter.post('/verify', limits.verify, verify);
+authRouter.delete('/account', authorizeActiveUser, limits.deleteAccount, deleteAccount);
 // Entry 1
 authRouter.get('/google/login', generateGoogleAuthLink);
 authRouter.get('/github/login', generateGithubAuthLink);

@@ -6,13 +6,13 @@ const {
   addCardsBulk,
   updateCard,
 } = require('../controllers/creditCardController');
-const { authorizeUser } = require('../middlewares/authMiddleware');
+const { authorizeActiveUser } = require('../middlewares/authMiddleware');
 const ccRouter = express.Router();
 
-ccRouter.post('/addcard', authorizeUser, addCard);
-ccRouter.patch('/updatecard/:cardId', authorizeUser, updateCard);
-ccRouter.delete('/deletecard/:cardId', authorizeUser, deleteCard);
-ccRouter.get('/getall', authorizeUser, getAllCards);
-ccRouter.post('/addcardsbulk', authorizeUser, addCardsBulk);
+ccRouter.post('/addcard', authorizeActiveUser, addCard);
+ccRouter.patch('/updatecard/:cardId', authorizeActiveUser, updateCard);
+ccRouter.delete('/deletecard/:cardId', authorizeActiveUser, deleteCard);
+ccRouter.get('/getall', authorizeActiveUser, getAllCards);
+ccRouter.post('/addcardsbulk', authorizeActiveUser, addCardsBulk);
 
 module.exports = { ccRouter };

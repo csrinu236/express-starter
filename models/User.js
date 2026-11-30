@@ -43,6 +43,17 @@ const UserSchema = new Schema({
     type: String,
     default: '',
   },
+
+  // Soft delete: the account and its data stay in the database, but it can
+  // no longer log in or reach its data.
+  isDeleted: {
+    type: Boolean,
+    default: false,
+  },
+  deletedAt: {
+    type: Date,
+  },
+
 });
 
 // pre save hook

@@ -148,6 +148,9 @@ tempRouter.get('/auth/google/callback', async (req, res) => {
     );
   } catch (error) {
     console.log('<================error here=============> ', error.message);
+    if (error.code === 'account_deleted') {
+      return res.redirect(`${process.env.CLIENT_URL}/login?error=account_deleted`);
+    }
   }
   return res.redirect(`${process.env.CLIENT_URL}`);
 });

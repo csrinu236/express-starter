@@ -4,11 +4,11 @@ const {
   deleteCard,
   getAllCards,
 } = require('../controllers/cardsController');
-const { authorizeUser } = require('../middlewares/authMiddleware');
+const { authorizeActiveUser } = require('../middlewares/authMiddleware');
 const cardsRouter = express.Router();
 
-cardsRouter.post('/addcard', authorizeUser, addCard);
-cardsRouter.delete('/deletecard/:cardId', authorizeUser, deleteCard);
-cardsRouter.get('/getall', authorizeUser, getAllCards);
+cardsRouter.post('/addcard', authorizeActiveUser, addCard);
+cardsRouter.delete('/deletecard/:cardId', authorizeActiveUser, deleteCard);
+cardsRouter.get('/getall', authorizeActiveUser, getAllCards);
 
 module.exports = { cardsRouter };

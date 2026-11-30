@@ -1,6 +1,7 @@
 const { StatusCodes } = require('http-status-codes');
 const CustomError = require('../customError');
 const { verifyToken } = require('../utils');
+const User = require('../models/User');
 
 const authorizeUser = (req, res, next) => {
   // console.log(req.signedCookies);
@@ -46,4 +47,18 @@ const authorizeAdmin = (...roles) => {
   };
 };
 
-module.exports = { authorizeUser, authorizeAdmin };
+// Login cookies (JWTs) don't touch the database, so a deleted account would
+// still reach its data from another device until its cookie expired. This
+// one indexed lookup blocks that on the routes that serve data.
+const rejectDeletedUser = async (req, res, next) => {
+  const deleted = await User.exists({ _id: req.user.userId, isDeleted: true });
+  if (deleted) {
+    throw new CustomError('This account has been deleted.', StatusCodes.UNAUTHORIZED);
+  }
+  next();
+};
+
+// Logged in AND the account isn't deleted.
+const authorizeActiveUser = [authorizeUser, rejectDeletedUser];
+
+module.exports = { authorizeUser, authorizeActiveUser, authorizeAdmin };

@@ -150,6 +150,11 @@ const getGoogleAuthTokens = async ({ code }) => {
     }
 
     const { email, name, picture } = payload;
+    if (await UsersCollection.exists({ email, isDeleted: true })) {
+      const error = new Error('This account has been deleted.');
+      error.code = 'account_deleted';
+      throw error;
+    }
     // upsert => update if found or insert if not found
     let user = await UsersCollection.findOneAndUpdate(
       {
