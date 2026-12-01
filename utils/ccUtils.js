@@ -54,6 +54,18 @@ function normalizeCardColor(value) {
   return typeof value === 'string' && CARD_COLORS.includes(value) ? value : null;
 }
 
+// 'credit' (also when missing) or 'debit'; null if anything else.
+function normalizeCardType(value) {
+  if (value === undefined || value === null || value === '') return 'credit';
+  return value === 'credit' || value === 'debit' ? value : null;
+}
+
+// Bill day for a card: undefined for debit cards (they have none), else the
+// number given (validated by the caller / model).
+function billDayFor(cardType, billGenDate) {
+  return cardType === 'debit' ? undefined : billGenDate;
+}
+
 function validateCardNumber(cardNumber, variant, cvv) {
   if (!/^\d+$/.test(cardNumber)) {
     return { valid: false, reason: 'Card number must contain only digits' };
@@ -99,4 +111,6 @@ module.exports = {
   decrypt,
   validateCardNumber,
   normalizeCardColor,
+  normalizeCardType,
+  billDayFor,
 };

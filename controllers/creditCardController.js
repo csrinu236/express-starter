@@ -1,7 +1,14 @@
 const CustomError = require('../customError.js');
 const { StatusCodes } = require('http-status-codes');
 const CCCollection = require('../models/CC.js');
-const { encrypt, decrypt, validateCardNumber, normalizeCardColor } = require('../utils/ccUtils.js');
+const {
+  encrypt,
+  decrypt,
+  validateCardNumber,
+  normalizeCardColor,
+  normalizeCardType,
+  billDayFor,
+} = require('../utils/ccUtils.js');
 
 const sendCardInputError = (res, code, message, fieldErrors, status = StatusCodes.BAD_REQUEST) =>
   res.status(status).json({ code, message, fieldErrors });
@@ -38,6 +45,7 @@ const addCard = async (req, res) => {
     expiryYear,
     cardImageUrl,
     cardColor,
+    cardType,
     bankName,
     cardVariant,
     limit,
@@ -116,8 +124,12 @@ const addCard = async (req, res) => {
   ) {
     fieldErrors.annualCharges = 'Enter valid non-negative annual charges.';
   }
+  const type = normalizeCardType(cardType);
+  if (type === null) {
+    fieldErrors.cardType = 'Choose credit or debit card.';
+  }
   const billDate = Number(billGenDate);
-  if (!Number.isInteger(billDate) || billDate < 1 || billDate > 28) {
+  if (type !== 'debit' && (!Number.isInteger(billDate) || billDate < 1 || billDate > 28)) {
     fieldErrors.billGenDate = 'Bill generation day must be between 1 and 28.';
   }
 
@@ -192,10 +204,11 @@ const addCard = async (req, res) => {
       cardholderName: cardholderName.trim(),
       cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
       cardColor: normalizeCardColor(cardColor),
+      cardType: type,
       bankName,
       cardVariant,
       limit: cardLimit,
-      billGenDate: billDate,
+      billGenDate: billDayFor(type, billDate),
       annualCharges: charges,
       cardName: cardName.trim(),
       lastFourDigits,
@@ -272,6 +285,7 @@ const addCardsBulk = async (req, res) => {
       expiryYear,
       cardImageUrl,
       cardColor,
+      cardType,
       bankName,
       cardVariant,
       limit,
@@ -309,6 +323,14 @@ const addCardsBulk = async (req, res) => {
         reason: 'Unknown card colour',
       });
     }
+    const type = normalizeCardType(cardType);
+    if (type === null) {
+      return res.status(StatusCodes.BAD_REQUEST).json({
+        message: 'Invalid card in bulk upload',
+        cardIndex: index,
+        reason: 'Card type must be "credit" or "debit"',
+      });
+    }
 
     const lastFourDigits = Number(cardNumber.slice(-4));
     if (seenLastFourDigits.has(lastFourDigits)) {
@@ -328,10 +350,11 @@ const addCardsBulk = async (req, res) => {
       cardholderName: typeof cardholderName === 'string' ? cardholderName.trim() : '',
       cardImageUrl: typeof cardImageUrl === 'string' ? cardImageUrl.trim() : '',
       cardColor: normalizeCardColor(cardColor),
+      cardType: type,
       bankName,
       cardVariant,
       limit,
-      billGenDate,
+      billGenDate: billDayFor(type, billGenDate),
       annualCharges,
       cardName,
       lastFourDigits,
@@ -404,6 +427,7 @@ const updateCard = async (req, res) => {
     expiryYear,
     cardImageUrl,
     cardColor,
+    cardType,
     bankName,
     cardVariant,
     limit,
@@ -431,6 +455,10 @@ const updateCard = async (req, res) => {
   }
   if (normalizeCardColor(cardColor) === null) {
     return res.status(StatusCodes.BAD_REQUEST).json({ reason: 'Choose one of the card colours.' });
+  }
+  const type = normalizeCardType(cardType);
+  if (type === null) {
+    return res.status(StatusCodes.BAD_REQUEST).json({ reason: 'Choose credit or debit card.' });
   }
 
   const card = await CCCollection.findOne({ _id: cardId, userId });
@@ -462,7 +490,8 @@ const updateCard = async (req, res) => {
   card.bankName = bankName;
   card.cardVariant = cardVariant;
   card.limit = limit;
-  card.billGenDate = billGenDate;
+  card.cardType = type;
+  card.billGenDate = billDayFor(type, billGenDate); // switching to debit removes the bill day
   card.annualCharges = annualCharges;
   card.cardName = cardName;
   card.lastFourDigits = lastFourDigits;

@@ -39,9 +39,16 @@ const CCSchema = new mongoose.Schema({
   // Colour shown when there's no image: '' (or 'bank') = the bank's colours,
   // otherwise one of the presets in CARD_COLORS (utils/ccUtils.js).
   cardColor: { type: String, default: '' },
+  // 'credit' or 'debit'. Cards saved before this field are credit cards.
+  cardType: {
+    type: String,
+    enum: ['credit', 'debit'],
+    default: 'credit',
+  },
+  // Credit cards only: debit cards have no bill.
   billGenDate: {
     type: Number,
-    required: true,
+    required: [function () { return this.cardType !== 'debit'; }, 'Bill generation day is required'],
     min: [1, 'min 1 only'],
     max: [28, 'max 28 only'],
   },
