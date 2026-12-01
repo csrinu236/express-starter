@@ -52,9 +52,11 @@ const CCSchema = new mongoose.Schema({
     min: [1, 'min 1 only'],
     max: [28, 'max 28 only'],
   },
+  // Required for credit cards; optional for debit cards (no credit limit).
   limit: {
     type: Number,
-    required: true,
+    required: [function () { return this.cardType !== 'debit'; }, 'Limit is required'],
+    min: [0, 'Limit cannot be negative'],
   },
   createdAt: {
     type: Date,

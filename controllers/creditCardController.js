@@ -8,6 +8,7 @@ const {
   normalizeCardColor,
   normalizeCardType,
   billDayFor,
+  limitFor,
 } = require('../utils/ccUtils.js');
 
 const sendCardInputError = (res, code, message, fieldErrors, status = StatusCodes.BAD_REQUEST) =>
@@ -110,11 +111,12 @@ const addCard = async (req, res) => {
     fieldErrors.expiryMonth = 'This card is expired. Choose a valid expiry date.';
   }
 
-  const cardLimit = Number(limit);
-  if (
-    limit === undefined || limit === null || String(limit).trim() === '' ||
-    !Number.isFinite(cardLimit) || cardLimit < 0
-  ) {
+  // Debit cards may leave the limit empty; anything entered must be valid.
+  const limitValue = limitFor(normalizeCardType(cardType), limit);
+  const cardLimit = limitValue === undefined ? undefined : Number(limitValue);
+  const limitMissing = limitValue === undefined || limitValue === null || String(limitValue).trim() === '';
+  const limitAllowedEmpty = normalizeCardType(cardType) === 'debit';
+  if (limitMissing ? !limitAllowedEmpty : !Number.isFinite(cardLimit) || cardLimit < 0) {
     fieldErrors.limit = 'Enter a valid non-negative limit.';
   }
   const charges = Number(annualCharges);
@@ -353,7 +355,7 @@ const addCardsBulk = async (req, res) => {
       cardType: type,
       bankName,
       cardVariant,
-      limit,
+      limit: limitFor(type, limit),
       billGenDate: billDayFor(type, billGenDate),
       annualCharges,
       cardName,
@@ -489,7 +491,7 @@ const updateCard = async (req, res) => {
   card.cardColor = normalizeCardColor(cardColor);
   card.bankName = bankName;
   card.cardVariant = cardVariant;
-  card.limit = limit;
+  card.limit = limitFor(type, limit); // debit cards may have none
   card.cardType = type;
   card.billGenDate = billDayFor(type, billGenDate); // switching to debit removes the bill day
   card.annualCharges = annualCharges;

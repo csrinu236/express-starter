@@ -66,6 +66,14 @@ function billDayFor(cardType, billGenDate) {
   return cardType === 'debit' ? undefined : billGenDate;
 }
 
+// Limit for a card: debit cards may leave it empty (undefined).
+function limitFor(cardType, limit) {
+  if (cardType === 'debit' && (limit === undefined || limit === null || String(limit).trim() === '')) {
+    return undefined;
+  }
+  return limit;
+}
+
 function validateCardNumber(cardNumber, variant, cvv) {
   if (!/^\d+$/.test(cardNumber)) {
     return { valid: false, reason: 'Card number must contain only digits' };
@@ -113,4 +121,5 @@ module.exports = {
   normalizeCardColor,
   normalizeCardType,
   billDayFor,
+  limitFor,
 };
