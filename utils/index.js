@@ -270,8 +270,13 @@ const getGitHubAuthTokens = async ({ code }) => {
   }
 };
 
-// Public site address used in emailed links.
-const SITE_URL = process.env.CLIENT_URL || 'https://no-cost-emi-api.netlify.app';
+// Public site address used in emailed links. Only a full http(s) address
+// from CLIENT_URL is used: a relative value like "/" works for redirects but
+// produced broken email links ("https://reset-password/..."). Never taken
+// from the request's Host header, which a client can fake.
+const SITE_URL = /^https?:\/\/[^/]/.test(process.env.CLIENT_URL || '')
+  ? process.env.CLIENT_URL.replace(/\/+$/, '')
+  : 'https://no-cost-emi-api.netlify.app';
 
 const sendPasswordResetLink = async ({ email, token }) => {
   const link = `${SITE_URL}/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
